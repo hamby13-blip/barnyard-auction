@@ -58,7 +58,7 @@ describe('demo access', () => {
     const page = await fetch(app.url + '/access');
     assert.equal(page.status, 200);
     const html = await page.text();
-    assert.match(html, /Try the demo/);
+    assert.match(html, /Demo access|Acceso a la demostración/);
 
     const status = await req('GET', '/api/access/status');
     assert.equal(status.status, 200);

@@ -6,6 +6,7 @@ import { cookieHeader, hashPassword, hashToken, newToken, readSignedToken, sessi
 import { connectWithRetry, migrate, resetData } from './db.mjs';
 import { cleanEvent } from './sale-data.mjs';
 import { DEMO_USER_ID, demoAccessEnabled, ensureDemoOrg, verifyDemoAccessCode } from './demo.mjs';
+import { compressBuffer, pickEncoding, shouldCompress } from './compress.mjs';
 import {
   baseSecurityHeaders,
   htmlSecurityHeaders,
@@ -29,7 +30,11 @@ const i18nPath = path.join(rootDir, 'public', 'i18n.js');
 const mergePath = path.join(rootDir, 'public', 'merge.js');
 const legalCssPath = path.join(rootDir, 'public', 'legal.css');
 const swPath = path.join(rootDir, 'public', 'sw.js');
+const appJsPath = path.join(rootDir, 'public', 'app.js');
+const authBootPath = path.join(rootDir, 'public', 'auth-boot.js');
+const archivoCssPath = path.join(rootDir, 'public', 'archivo.css');
 const manifestPath = path.join(rootDir, 'public', 'manifest.webmanifest');
+const fontsDir = path.join(rootDir, 'public', 'fonts');
 const icon192Path = path.join(rootDir, 'public', 'icon-192.png');
 const icon512Path = path.join(rootDir, 'public', 'icon-512.png');
 // Legal page HTML is an operator draft — have counsel review before public launch.
@@ -90,6 +95,23 @@ function send(res, status, body, headers = {}) {
     ...headers
   });
   res.end(payload);
+}
+
+function writeCompressed(res, req, status, bodyBuf, contentType, extraHeaders = {}) {
+  const encoding = pickEncoding(req);
+  let out = bodyBuf;
+  const headers = {
+    'Content-Type': contentType,
+    ...extraHeaders
+  };
+  if (encoding && shouldCompress(contentType, bodyBuf.length)) {
+    out = compressBuffer(bodyBuf, encoding);
+    headers['Content-Encoding'] = encoding;
+    headers.Vary = 'Accept-Encoding';
+  }
+  headers['Content-Length'] = String(out.length);
+  res.writeHead(status, { ...headers, ...htmlSecurityHeaders() });
+  res.end(out);
 }
 
 function publicUser(row) {
@@ -421,6 +443,12 @@ async function handleApi(req, res, pool, pathname) {
     return;
   }
 
+  if (method === 'GET' && pathname === '/api/auth/me') {
+    const sessionUser = await currentUser(pool, req);
+    send(res, 200, { user: sessionUser || null });
+    return;
+  }
+
   if (method === 'GET' && pathname.startsWith('/api/invites/')) {
     rateLimitInvitePreview(req);
     const token = decodeURIComponent(pathname.slice('/api/invites/'.length));
@@ -442,11 +470,6 @@ async function handleApi(req, res, pool, pathname) {
   const user = await currentUser(pool, req);
   if (!user) throw httpError(401, 'Sign in required.');
   if (mutates) rateLimitWrite(req);
-
-  if (method === 'GET' && pathname === '/api/auth/me') {
-    send(res, 200, { user });
-    return;
-  }
 
   if (method === 'GET' && pathname === '/api/org/members') {
     const rows = await pool.query(
@@ -578,17 +601,20 @@ function sendFile(res, req, filePath, contentType) {
     throw err;
   }
   const headOnly = (req.method || 'GET') === 'HEAD';
-  res.writeHead(200, {
-    'Content-Type': contentType,
-    'Cache-Control': 'no-cache',
-    ...htmlSecurityHeaders(),
-    ...(headOnly ? { 'Content-Length': String(body.length) } : {})
-  });
+  const cache = contentType.startsWith('text/html')
+    ? 'no-cache'
+    : (contentType.includes('javascript') || contentType.includes('css') ? 'public, max-age=3600' : 'public, max-age=86400');
   if (headOnly) {
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': cache,
+      'Content-Length': String(body.length),
+      ...htmlSecurityHeaders()
+    });
     res.end();
     return;
   }
-  res.end(body);
+  writeCompressed(res, req, 200, body, contentType, { 'Cache-Control': cache });
 }
 
 export function createHandler(pool) {
@@ -604,6 +630,28 @@ export function createHandler(pool) {
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && (pathname === '/' || pathname === '/index.html')) {
         sendFile(res, req, indexPath, 'text/html; charset=utf-8');
+        return;
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/app.js') {
+        sendFile(res, req, appJsPath, 'text/javascript; charset=utf-8');
+        return;
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/auth-boot.js') {
+        sendFile(res, req, authBootPath, 'text/javascript; charset=utf-8');
+        return;
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/archivo.css') {
+        sendFile(res, req, archivoCssPath, 'text/css; charset=utf-8');
+        return;
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname.startsWith('/fonts/')) {
+        const base = path.basename(pathname);
+        if (!/^archivo-latin-(400|600|800)-normal\.woff2$/.test(base)) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...baseSecurityHeaders() });
+          res.end('Not found');
+          return;
+        }
+        sendFile(res, req, path.join(fontsDir, base), 'font/woff2');
         return;
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/merge.js') {

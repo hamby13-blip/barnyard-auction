@@ -31,9 +31,10 @@ test('locale bundle and home page wiring', () => {
   assert.match(i18n, /'auth.signIn': 'Iniciar sesión'/);
   assert.match(i18n, /translateApiError/);
   assert.match(i18n, /'dlg\.newEvent\.title'/);
-  assert.match(html, /function localizeErr/);
-  assert.match(html, /t\('dlg\.newEvent\.title'\)/);
-  assert.match(html, /t\('empty\.noLots'\)/);
+  const appJs = fs.readFileSync(path.join(rootDir, 'public', 'app.js'), 'utf8');
+  assert.match(appJs, /function localizeErr/);
+  assert.match(appJs, /t\('dlg\.newEvent\.title'\)/);
+  assert.match(appJs, /t\('empty\.noLots'\)/);
 });
 
 function countH2(html) {
@@ -57,6 +58,7 @@ test('spanish legal pages match english section count', () => {
 test('index placeholders use i18n keys', () => {
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const i18n = fs.readFileSync(path.join(rootDir, 'public', 'i18n.js'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'public', 'app.js'), 'utf8');
   assert.match(html, /data-i18n="auth\.tryDemo"/);
   assert.match(html, /data-i18n-placeholder="auth\.orgPh"/);
   assert.match(html, /data-i18n-placeholder="lot\.speciesPh"/);
@@ -67,13 +69,14 @@ test('index placeholders use i18n keys', () => {
   assert.doesNotMatch(html, /placeholder="Wilkes County 4-H"/);
   assert.match(i18n, /'auth\.tryDemo'/);
   assert.match(i18n, /'lot\.speciesPh': 'conejo, gallina, cabra/);
-  assert.match(html, /function refreshSyncPill/);
+  assert.match(appJs, /function refreshSyncPill/);
 });
 
 test('access page is localized', () => {
   const access = fs.readFileSync(path.join(rootDir, 'access.html'), 'utf8');
   assert.match(access, /src="\/i18n\.js"/);
-  assert.match(access, /data-i18n="access\.heading"/);
+  assert.match(access, /data-i18n="access\.pageTitle"/);
+  assert.match(access, /<main[^>]*id="main-content"/);
   assert.match(access, /data-lang-set="es"/);
   assert.match(access, /rel="icon"/);
 });

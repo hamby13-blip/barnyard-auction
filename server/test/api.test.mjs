@@ -134,7 +134,8 @@ describe('api', { concurrency: false }, () => {
     const loggedOut = await req('POST', '/api/auth/logout', { cookieJar, body: {} });
     assert.equal(loggedOut.status, 200);
     const after = await req('GET', '/api/auth/me', { cookieJar });
-    assert.equal(after.status, 401);
+    assert.equal(after.status, 200);
+    assert.equal(after.data.user, null);
 
     const bad = await req('POST', '/api/auth/login', {
       body: { email: created.body.email, password: 'wrong-password' }
@@ -297,7 +298,8 @@ describe('api', { concurrency: false }, () => {
     const remove = await req('DELETE', `/api/org/members/${added.data.user.id}`, { cookieJar: owner });
     assert.equal(remove.status, 200);
     const clerkAfter = await req('GET', '/api/auth/me', { cookieJar: clerk });
-    assert.equal(clerkAfter.status, 401);
+    assert.equal(clerkAfter.status, 200);
+    assert.equal(clerkAfter.data.user, null);
   });
 
   test('owner can delete the organization with name confirmation', async () => {
@@ -335,9 +337,11 @@ describe('api', { concurrency: false }, () => {
     assert.equal(deleted.data.ok, true);
 
     const gone = await req('GET', '/api/auth/me', { cookieJar: owner });
-    assert.equal(gone.status, 401);
+    assert.equal(gone.status, 200);
+    assert.equal(gone.data.user, null);
     const clerkGone = await req('GET', '/api/auth/me', { cookieJar: clerk });
-    assert.equal(clerkGone.status, 401);
+    assert.equal(clerkGone.status, 200);
+    assert.equal(clerkGone.data.user, null);
 
     const survivor = await req('GET', '/api/sales', { cookieJar: other });
     assert.equal(survivor.status, 200);
