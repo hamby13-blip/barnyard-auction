@@ -36,6 +36,48 @@ test('locale bundle and home page wiring', () => {
   assert.match(html, /t\('empty\.noLots'\)/);
 });
 
+function countH2(html) {
+  return (html.match(/<h2>/g) || []).length;
+}
+
+test('spanish legal pages match english section count', () => {
+  const enPrivacy = fs.readFileSync(path.join(rootDir, 'privacy.html'), 'utf8');
+  const esPrivacy = fs.readFileSync(path.join(rootDir, 'privacidad.html'), 'utf8');
+  const enTerms = fs.readFileSync(path.join(rootDir, 'terms.html'), 'utf8');
+  const esTerms = fs.readFileSync(path.join(rootDir, 'terminos.html'), 'utf8');
+  assert.equal(countH2(esPrivacy), countH2(enPrivacy), 'privacidad h2 count');
+  assert.equal(countH2(esTerms), countH2(enTerms), 'terminos h2 count');
+  assert.match(esPrivacy, /\[CORREO DE CONTACTO\]/);
+  assert.match(esPrivacy, /\[NOMBRE DE ENTIDAD LEGAL/);
+  assert.match(esTerms, /\[TÉRMINOS DE PRECIOS\]/);
+  assert.match(esPrivacy, /rel="icon"/);
+  assert.doesNotMatch(esPrivacy, /What this app is/);
+});
+
+test('index placeholders use i18n keys', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const i18n = fs.readFileSync(path.join(rootDir, 'public', 'i18n.js'), 'utf8');
+  assert.match(html, /data-i18n="auth\.tryDemo"/);
+  assert.match(html, /data-i18n-placeholder="auth\.orgPh"/);
+  assert.match(html, /data-i18n-placeholder="lot\.speciesPh"/);
+  assert.match(html, /data-i18n-placeholder="lot\.clubPh"/);
+  assert.match(html, /data-i18n-placeholder="lot\.weightPh"/);
+  assert.match(html, /data-i18n-placeholder="lot\.descriptionPh"/);
+  assert.doesNotMatch(html, /placeholder="rabbit, hen, goat/);
+  assert.doesNotMatch(html, /placeholder="Wilkes County 4-H"/);
+  assert.match(i18n, /'auth\.tryDemo'/);
+  assert.match(i18n, /'lot\.speciesPh': 'conejo, gallina, cabra/);
+  assert.match(html, /function refreshSyncPill/);
+});
+
+test('access page is localized', () => {
+  const access = fs.readFileSync(path.join(rootDir, 'access.html'), 'utf8');
+  assert.match(access, /src="\/i18n\.js"/);
+  assert.match(access, /data-i18n="access\.heading"/);
+  assert.match(access, /data-lang-set="es"/);
+  assert.match(access, /rel="icon"/);
+});
+
 test('spanish legal pages are public', async () => {
   const privacy = await fetch(app.url + '/privacidad');
   assert.equal(privacy.status, 200);
@@ -50,4 +92,6 @@ test('spanish legal pages are public', async () => {
 
   const js = await fetch(app.url + '/i18n.js');
   assert.equal(js.status, 200);
+  const fav = await fetch(app.url + '/favicon.ico', { method: 'HEAD' });
+  assert.equal(fav.status, 200);
 });

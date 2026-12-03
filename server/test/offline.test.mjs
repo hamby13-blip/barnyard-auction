@@ -33,7 +33,10 @@ test('PWA manifest and install wiring', () => {
 test('service worker follows Safari-safe caching rules', () => {
   const sw = fs.readFileSync(path.join(rootDir, 'public', 'sw.js'), 'utf8');
   assert.match(sw, /request\.method\s*!==\s*'GET'/);
-  assert.match(sw, /CACHE_VERSION|barnyard-shell-v/);
+  assert.match(sw, /barnyard-shell-v4/);
+  assert.match(sw, /'\/access'/);
+  assert.match(sw, /\/favicon\.ico/);
+  assert.match(sw, /icon-192\.png/);
   assert.match(sw, /isRedirect/);
   assert.doesNotMatch(sw, /cache\.put\([^)]*redirect/i);
   assert.match(sw, /\/api\//);
@@ -46,6 +49,8 @@ test('offline assets are served', async () => {
   assert.equal(manifest.status, 200);
   const icon = await fetch(app.url + '/icon-192.png', { method: 'HEAD' });
   assert.equal(icon.status, 200);
+  const favicon = await fetch(app.url + '/favicon.ico', { method: 'HEAD' });
+  assert.equal(favicon.status, 200);
   const health = await fetch(app.url + '/health');
   assert.equal(health.status, 200);
 });

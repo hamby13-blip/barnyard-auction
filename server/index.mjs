@@ -626,6 +626,10 @@ export function createHandler(pool) {
         sendFile(res, req, manifestPath, 'application/manifest+json; charset=utf-8');
         return;
       }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/favicon.ico') {
+        sendFile(res, req, icon192Path, 'image/png');
+        return;
+      }
       if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/icon-192.png') {
         sendFile(res, req, icon192Path, 'image/png');
         return;
