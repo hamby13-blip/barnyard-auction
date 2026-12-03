@@ -4,47 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0F3F8C">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <title>Demo access — Barnyard Auction</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="/legal.css" rel="stylesheet">
 <style>
 body{margin:0;background:#F5F8FC;color:#3E4A5A;font:400 16px/1.5 Archivo,system-ui,sans-serif}
 .wrap{max-width:420px;margin:48px auto;padding:16px}
+.lang-toggle{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px}
+.lang-toggle button{padding:6px 12px;border:1px solid #E4ECF5;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.lang-toggle button[aria-pressed=true]{background:#0F3F8C;color:#fff;border-color:#0F3F8C}
 .card{background:#fff;border:1px solid #E4ECF5;border-radius:14px;padding:24px}
 h1{margin:0 0 8px;font-size:1.4rem}
 p{margin:0 0 16px;color:#4A5562}
 label{display:block;margin-bottom:14px}
 label span{display:block;margin-bottom:6px;font-weight:600}
 input{width:100%;padding:10px;border:1px solid #E4ECF5;border-radius:8px;font:inherit}
-button{padding:10px 16px;border:0;border-radius:8px;background:#f2c230;font:inherit;font-weight:600;cursor:pointer;width:100%}
+button.submit-btn{padding:10px 16px;border:0;border-radius:8px;background:#f2c230;font:inherit;font-weight:600;cursor:pointer;width:100%}
 .err{color:#b5372b;margin:12px 0 0;min-height:1.2em}
 .off{display:none}
 a{color:#0F3F8C}
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
+  <div class="lang-toggle" role="group" data-i18n-aria="lang.group" aria-label="Language">
+    <button type="button" data-lang-set="en" data-i18n="lang.en" aria-pressed="true">English</button>
+    <button type="button" data-lang-set="es" data-i18n="lang.es" aria-pressed="false">Español</button>
+  </div>
   <div class="card" id="enabledPanel">
-    <h1>Try the demo</h1>
-    <p>Enter the access code you were given to open a shared demo fair with sample sale data. Changes stay in the demo organization only.</p>
+    <h1 data-i18n="access.heading">Try the demo</h1>
+    <p data-i18n="access.body">Enter the access code you were given to open a shared demo fair with sample sale data. Changes stay in the demo organization only.</p>
     <form id="accessForm">
       <label>
-        <span>Access code</span>
+        <span data-i18n="access.codeLabel">Access code</span>
         <input name="code" type="password" autocomplete="off" required minlength="8">
       </label>
-      <button type="submit">Open demo</button>
+      <button type="submit" class="submit-btn" data-i18n="access.submit">Open demo</button>
     </form>
     <p class="err" id="accessErr" role="alert"></p>
-    <p style="margin-top:18px;font-size:.9rem"><a href="/">Back to sign in</a></p>
+    <p style="margin-top:18px;font-size:.9rem"><a href="/" data-i18n="access.backSignIn">Back to sign in</a></p>
   </div>
   <div class="card off" id="disabledPanel">
-    <h1>Demo not available</h1>
-    <p>Demo access is turned off on this deployment.</p>
-    <p><a href="/">Back to sign in</a></p>
+    <h1 data-i18n="access.disabledHeading">Demo not available</h1>
+    <p data-i18n="access.disabledBody">Demo access is turned off on this deployment.</p>
+    <p><a href="/" data-i18n="access.backSignIn">Back to sign in</a></p>
   </div>
 </div>
 <script>
 (function(){
+  var I18N=window.BarnyardI18n;
+  function t(k){ return I18N.t(k); }
+  function applyAccessPage(){
+    document.title=t('access.docTitle');
+    I18N.applyDocument();
+  }
+  function bindLang(){
+    document.querySelectorAll('[data-lang-set]').forEach(function(btn){
+      btn.onclick=function(){
+        I18N.setLang(btn.getAttribute('data-lang-set'));
+        applyAccessPage();
+      };
+    });
+  }
+  applyAccessPage();
+  bindLang();
+
   var form=document.getElementById('accessForm');
   var err=document.getElementById('accessErr');
   fetch('/api/access/status',{headers:{'X-Barnyard':'1'}}).then(function(r){return r.json()}).then(function(data){
@@ -67,9 +94,9 @@ a{color:#0F3F8C}
       });
       var data={};
       try{data=await res.json();}catch(ignore){}
-      if(!res.ok){ err.textContent=data.error||'Could not open demo.'; return; }
+      if(!res.ok){ err.textContent=data.error||t('access.errGeneric'); return; }
       location.href='/';
-    }catch(ex){ err.textContent='Could not reach the server.'; }
+    }catch(ex){ err.textContent=t('access.errNetwork'); }
     finally{ btn.disabled=false; }
   };
 })();
