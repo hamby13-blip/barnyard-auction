@@ -81,6 +81,27 @@ test('access page is localized', () => {
   assert.match(access, /rel="icon"/);
 });
 
+function metaDescription(html) {
+  const m = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i)
+    || html.match(/<meta\s+name="description"[^>]*content="([^"]*)"/i);
+  return m ? m[1].trim() : '';
+}
+
+test('public pages include meta descriptions', async () => {
+  const paths = ['/', '/access', '/privacy', '/terms', '/privacidad', '/terminos'];
+  for (const p of paths) {
+    const res = await fetch(app.url + p);
+    assert.equal(res.status, 200, p);
+    const html = await res.text();
+    const desc = metaDescription(html);
+    assert.ok(desc.length >= 100, `${p} meta description too short (${desc.length})`);
+    assert.ok(desc.length <= 165, `${p} meta description too long (${desc.length})`);
+  }
+  const i18n = fs.readFileSync(path.join(rootDir, 'public', 'i18n.js'), 'utf8');
+  assert.match(i18n, /'meta\.description\.home'/);
+  assert.match(i18n, /'meta\.description\.privacy'/);
+});
+
 test('spanish legal pages are public', async () => {
   const privacy = await fetch(app.url + '/privacidad');
   assert.equal(privacy.status, 200);

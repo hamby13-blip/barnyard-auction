@@ -4,6 +4,10 @@
   var MESSAGES = {
     en: {
       'app.title': 'Barnyard Auction',
+      'meta.description.home': 'Barnyard Auction lets fairs and 4-H clubs clerk small-animal sales—lots, buyers, exhibitor payouts, and buyer tracking, with offline sync.',
+      'meta.description.access': 'Enter a demo access code to try Barnyard Auction with sample sale data in a shared demo fair. Changes stay in the demo organization only.',
+      'meta.description.privacy': 'Privacy policy for Barnyard Auction—accounts, sale records, exhibitor and buyer data, sessions, browser cache, retention, and fair data control.',
+      'meta.description.terms': 'Terms of service for organizations clerking youth and county-fair animal sales with Barnyard Auction: accounts, fees, liability, and North Carolina law.',
       'lang.group': 'Language',
       'lang.en': 'English',
       'lang.es': 'Español',
@@ -305,6 +309,10 @@
     },
     es: {
       'app.title': 'Subasta del Corral',
+      'meta.description.home': 'Subasta del Corral ayuda a ferias y clubes 4-H a registrar ventas de animales pequeños: lotes, compradores, pagos y sincronización sin conexión.',
+      'meta.description.access': 'Ingrese su código de demostración para probar Subasta del Corral con datos de venta de muestra en una feria de demostración compartida.',
+      'meta.description.privacy': 'Política de privacidad de Subasta del Corral: cuentas, registros de venta, datos de expositores y compradores, cookies, caché local y conservación.',
+      'meta.description.terms': 'Términos de servicio para organizaciones que usan Subasta del Corral en ventas de feria: cuentas, tarifas, responsabilidad y ley de Carolina del Norte.',
       'lang.group': 'Idioma',
       'lang.en': 'English',
       'lang.es': 'Español',
@@ -677,7 +685,11 @@
 
   function applyDocument() {
     document.documentElement.lang = lang === 'es' ? 'es' : 'en';
-    document.title = t('app.title');
+    var pageTitle = document.querySelector('meta[name="page-title-key"]');
+    if (pageTitle) document.title = t(pageTitle.getAttribute('content'));
+    document.querySelectorAll('meta[name="description"][data-i18n-content]').forEach(function (el) {
+      el.setAttribute('content', t(el.getAttribute('data-i18n-content')));
+    });
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
       if (!key) return;
