@@ -34,7 +34,7 @@ test('PWA manifest and install wiring', () => {
 test('service worker follows Safari-safe caching rules', () => {
   const sw = fs.readFileSync(path.join(rootDir, 'public', 'sw.js'), 'utf8');
   assert.match(sw, /request\.method\s*!==\s*'GET'/);
-  assert.match(sw, /barnyard-shell-v5/);
+  assert.match(sw, /barnyard-shell-v6/);
   assert.match(sw, /auth-boot\.js/);
   assert.match(sw, /'\/access'/);
   assert.match(sw, /\/favicon\.ico/);

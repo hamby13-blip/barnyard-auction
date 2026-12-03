@@ -1,13 +1,14 @@
 /* Barnyard Auction service worker — offline app shell only (API sync uses fetch in the page). */
 'use strict';
 
-var CACHE_VERSION = 'barnyard-shell-v5';
+var CACHE_VERSION = 'barnyard-shell-v6';
 var SHELL_PATHS = [
   '/',
   '/index.html',
   '/access',
   '/i18n.js',
   '/auth-boot.js',
+  '/legal-meta.js',
   '/archivo.css',
   '/merge.js',
   '/legal.css',

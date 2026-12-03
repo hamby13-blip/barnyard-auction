@@ -32,6 +32,7 @@ const legalCssPath = path.join(rootDir, 'public', 'legal.css');
 const swPath = path.join(rootDir, 'public', 'sw.js');
 const appJsPath = path.join(rootDir, 'public', 'app.js');
 const authBootPath = path.join(rootDir, 'public', 'auth-boot.js');
+const legalMetaPath = path.join(rootDir, 'public', 'legal-meta.js');
 const archivoCssPath = path.join(rootDir, 'public', 'archivo.css');
 const manifestPath = path.join(rootDir, 'public', 'manifest.webmanifest');
 const fontsDir = path.join(rootDir, 'public', 'fonts');
@@ -638,6 +639,10 @@ export function createHandler(pool) {
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/auth-boot.js') {
         sendFile(res, req, authBootPath, 'text/javascript; charset=utf-8');
+        return;
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/legal-meta.js') {
+        sendFile(res, req, legalMetaPath, 'text/javascript; charset=utf-8');
         return;
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/archivo.css') {

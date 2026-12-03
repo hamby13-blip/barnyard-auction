@@ -16,6 +16,7 @@ const REQUIRED_STATIC_FILES = [
   'public/legal.css',
   'public/i18n.js',
   'public/auth-boot.js',
+  'public/legal-meta.js',
   'public/app.js',
   'public/archivo.css',
   'public/fonts/archivo-latin-400-normal.woff2',
