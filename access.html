@@ -7,26 +7,27 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <title>Demo access — Barnyard Auction</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/archivo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/archivo.css">
 <link href="/legal.css" rel="stylesheet">
 <style>
-body{margin:0;background:#F5F8FC;color:#3E4A5A;font:400 16px/1.5 Archivo,system-ui,sans-serif}
+body{margin:0;background:#F5F8FC;color:#3E4A5A;font:400 16px/1.5 Archivo,'Archivo Fallback',system-ui,sans-serif}
 .wrap{max-width:420px;margin:48px auto;padding:16px}
 .lang-toggle{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px}
-.lang-toggle button{padding:6px 12px;border:1px solid #E4ECF5;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.lang-toggle button{min-height:44px;min-width:44px;padding:10px 16px;border:1px solid #E4ECF5;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
 .lang-toggle button[aria-pressed=true]{background:#0F3F8C;color:#fff;border-color:#0F3F8C}
 .card{background:#fff;border:1px solid #E4ECF5;border-radius:14px;padding:24px}
 h1{margin:0 0 8px;font-size:1.4rem}
 p{margin:0 0 16px;color:#4A5562}
 label{display:block;margin-bottom:14px}
 label span{display:block;margin-bottom:6px;font-weight:600}
-input{width:100%;padding:10px;border:1px solid #E4ECF5;border-radius:8px;font:inherit}
-button.submit-btn{padding:10px 16px;border:0;border-radius:8px;background:#f2c230;font:inherit;font-weight:600;cursor:pointer;width:100%}
+input{width:100%;padding:10px;border:1px solid #E4ECF5;border-radius:8px;font:inherit;min-height:44px;box-sizing:border-box}
+button.submit-btn{padding:12px 16px;border:0;border-radius:8px;background:#f2c230;font:inherit;font-weight:600;cursor:pointer;width:100%;min-height:44px}
 .err{color:#b5372b;margin:12px 0 0;min-height:1.2em}
 .off{display:none}
-a{color:#0F3F8C}
+a{color:#0F3F8C;display:inline-flex;align-items:center;min-height:44px;padding:8px 4px}
 </style>
-<script src="/i18n.js"></script>
+<script src="/i18n.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -34,8 +35,9 @@ a{color:#0F3F8C}
     <button type="button" data-lang-set="en" data-i18n="lang.en" aria-pressed="true">English</button>
     <button type="button" data-lang-set="es" data-i18n="lang.es" aria-pressed="false">Español</button>
   </div>
+  <main id="main-content">
   <div class="card" id="enabledPanel">
-    <h1 data-i18n="access.heading">Try the demo</h1>
+    <h1 data-i18n="access.pageTitle">Demo access</h1>
     <p data-i18n="access.body">Enter the access code you were given to open a shared demo fair with sample sale data. Changes stay in the demo organization only.</p>
     <form id="accessForm">
       <label>
@@ -52,9 +54,15 @@ a{color:#0F3F8C}
     <p data-i18n="access.disabledBody">Demo access is turned off on this deployment.</p>
     <p><a href="/" data-i18n="access.backSignIn">Back to sign in</a></p>
   </div>
+  </main>
 </div>
 <script>
 (function(){
+  function onReady(fn){
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fn);
+    else fn();
+  }
+  onReady(function(){
   var I18N=window.BarnyardI18n;
   function t(k){ return I18N.t(k); }
   function applyAccessPage(){
@@ -99,6 +107,7 @@ a{color:#0F3F8C}
     }catch(ex){ err.textContent=t('access.errNetwork'); }
     finally{ btn.disabled=false; }
   };
+  });
 })();
 </script>
 </body>

@@ -25,7 +25,8 @@ test('PWA manifest and install wiring', () => {
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const manifest = fs.readFileSync(path.join(rootDir, 'public', 'manifest.webmanifest'), 'utf8');
   assert.match(html, /rel="manifest"/);
-  assert.match(html, /serviceWorker\.register/);
+  const boot = fs.readFileSync(path.join(rootDir, 'public', 'auth-boot.js'), 'utf8');
+  assert.match(boot, /serviceWorker\.register/);
   assert.match(manifest, /"display":\s*"standalone"/);
   assert.match(manifest, /icon-192\.png/);
 });
@@ -33,7 +34,8 @@ test('PWA manifest and install wiring', () => {
 test('service worker follows Safari-safe caching rules', () => {
   const sw = fs.readFileSync(path.join(rootDir, 'public', 'sw.js'), 'utf8');
   assert.match(sw, /request\.method\s*!==\s*'GET'/);
-  assert.match(sw, /barnyard-shell-v4/);
+  assert.match(sw, /barnyard-shell-v5/);
+  assert.match(sw, /auth-boot\.js/);
   assert.match(sw, /'\/access'/);
   assert.match(sw, /\/favicon\.ico/);
   assert.match(sw, /icon-192\.png/);

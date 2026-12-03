@@ -1,12 +1,14 @@
 /* Barnyard Auction service worker — offline app shell only (API sync uses fetch in the page). */
 'use strict';
 
-var CACHE_VERSION = 'barnyard-shell-v4';
+var CACHE_VERSION = 'barnyard-shell-v5';
 var SHELL_PATHS = [
   '/',
   '/index.html',
   '/access',
   '/i18n.js',
+  '/auth-boot.js',
+  '/archivo.css',
   '/merge.js',
   '/legal.css',
   '/privacy',
@@ -16,7 +18,8 @@ var SHELL_PATHS = [
   '/manifest.webmanifest',
   '/favicon.ico',
   '/icon-192.png',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/fonts/archivo-latin-400-normal.woff2'
 ];
 
 function isRedirect(response) {
