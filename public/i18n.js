@@ -687,8 +687,8 @@
     document.documentElement.lang = lang === 'es' ? 'es' : 'en';
     var pageTitle = document.querySelector('meta[name="page-title-key"]');
     if (pageTitle) document.title = t(pageTitle.getAttribute('content'));
-    document.querySelectorAll('meta[name="description"][data-i18n-content]').forEach(function (el) {
-      el.setAttribute('content', t(el.getAttribute('data-i18n-content')));
+    document.querySelectorAll('meta[data-i18n-meta]').forEach(function (el) {
+      el.setAttribute('content', t(el.getAttribute('data-i18n-meta')));
     });
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');

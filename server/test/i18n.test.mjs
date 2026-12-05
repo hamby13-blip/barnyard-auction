@@ -81,25 +81,39 @@ test('access page is localized', () => {
   assert.match(access, /rel="icon"/);
 });
 
-function metaDescription(html) {
-  const m = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i)
-    || html.match(/<meta\s+name="description"[^>]*content="([^"]*)"/i);
-  return m ? m[1].trim() : '';
+function metaContent(html, selectorFn) {
+  const tags = html.match(/<meta\s[^>]*>/gi) || [];
+  for (const tag of tags) {
+    if (!selectorFn(tag)) continue;
+    const m = tag.match(/(?:^|\s)content="([^"]*)"/i);
+    if (m) return m[1].trim();
+  }
+  return '';
 }
 
-test('public pages include meta descriptions', async () => {
+test('public pages ship real meta descriptions in raw HTML', async () => {
   const paths = ['/', '/access', '/privacy', '/terms', '/privacidad', '/terminos'];
   for (const p of paths) {
     const res = await fetch(app.url + p);
     assert.equal(res.status, 200, p);
     const html = await res.text();
-    const desc = metaDescription(html);
+    const desc = metaContent(html, (tag) => /name="description"/i.test(tag));
+    const ogDesc = metaContent(html, (tag) => /property="og:description"/i.test(tag));
+    const ogTitle = metaContent(html, (tag) => /property="og:title"/i.test(tag));
     assert.ok(desc.length >= 100, `${p} meta description too short (${desc.length})`);
     assert.ok(desc.length <= 165, `${p} meta description too long (${desc.length})`);
+    assert.doesNotMatch(desc, /^meta\./, `${p} meta description must not be an i18n key`);
+    assert.ok(ogDesc.length >= 100, `${p} og:description missing or short`);
+    assert.doesNotMatch(ogDesc, /^meta\./, `${p} og:description must not be an i18n key`);
+    assert.ok(ogTitle.length >= 3, `${p} og:title missing`);
+    assert.doesNotMatch(ogTitle, /^meta\.|^app\.|^access\./, `${p} og:title must not be an i18n key`);
+    assert.doesNotMatch(html, /data-i18n-content=/, `${p} should use data-i18n-meta only`);
   }
+  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.match(indexHtml, /data-i18n-meta="meta\.description\.home"/);
   const i18n = fs.readFileSync(path.join(rootDir, 'public', 'i18n.js'), 'utf8');
   assert.match(i18n, /'meta\.description\.home'/);
-  assert.match(i18n, /'meta\.description\.privacy'/);
+  assert.match(i18n, /meta\[data-i18n-meta\]/);
 });
 
 test('spanish legal pages are public', async () => {
