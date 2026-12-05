@@ -1,7 +1,7 @@
 /* Barnyard Auction service worker — offline app shell only (API sync uses fetch in the page). */
 'use strict';
 
-var CACHE_VERSION = 'barnyard-shell-v6';
+var CACHE_VERSION = 'barnyard-shell-v7';
 var SHELL_PATHS = [
   '/',
   '/index.html',
