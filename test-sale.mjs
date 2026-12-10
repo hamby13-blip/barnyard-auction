@@ -205,8 +205,12 @@ await page.locator('form[data-sell]').nth(0).locator('input[name=buyer]').fill('
 await page.locator('form[data-sell]').nth(0).locator('input[name=price]').fill('200');
 await page.locator('form[data-sell]').nth(0).locator('button[type=submit]').click();
 ok('sold count 3', await page.textContent('#tSold')==='3');
+await waitSaved(page);
 
-await page.locator('[data-addon]').first().click();
+const addonBtn = page.locator('#lots .lot.sold [data-addon]').first();
+await addonBtn.waitFor({ state: 'visible', timeout: 10000 });
+await addonBtn.click();
+await waitDlgTitle(page, 'Add support money');
 await dlgFill(page, {amount:'40', note:'Support from 4-H alumni', buyer:'10'});
 
 const gross = await page.textContent('#tGross');

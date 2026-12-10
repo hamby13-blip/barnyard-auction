@@ -145,7 +145,7 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
     <button type="button" class="ghost sm" data-lang-set="es" data-i18n="lang.es" aria-pressed="false">Español</button>
   </div>
   <div class="panel">
-    <div class="tabs" id="authTabs" role="tablist" aria-label="Account">
+    <div class="tabs" id="authTabs" role="tablist" data-i18n-aria="aria.account" aria-label="Account">
       <button type="button" role="tab" id="authTabLogin" aria-selected="true" aria-controls="loginPanel" tabindex="0" data-i18n="auth.signIn">Sign in</button>
       <button type="button" role="tab" id="authTabSignup" aria-selected="false" aria-controls="signupPanel" tabindex="-1" data-i18n="auth.create">Create account</button>
     </div>
@@ -190,7 +190,7 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
       </div>
       <span id="syncState" class="syncpill ok" role="status" aria-live="polite" aria-atomic="true">Saved</span>
     </div>
-    <div class="tot" role="group" aria-label="Sale totals">
+    <div class="tot" role="group" data-i18n-aria="aria.totals" aria-label="Sale totals">
       <div><b id="tLots">0</b><span data-i18n="tot.lots">Lots entered</span></div>
       <div><b id="tSold">0</b><span data-i18n="tot.sold">Sold</span></div>
       <div><b id="tGross">$0</b><span data-i18n="tot.gross">Gross sales</span></div>
@@ -226,8 +226,8 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
     <button type="button" class="ghost" id="themeBtn" data-i18n-aria="theme.toggle" data-i18n="theme.label" title="Theme">Theme</button>
   </div>
 
-  <nav aria-label="Sale sections">
-  <div class="tabs" role="tablist" aria-label="Sections">
+  <nav data-i18n-aria="aria.saleSections" aria-label="Sale sections">
+  <div class="tabs" role="tablist" data-i18n-aria="aria.sections" aria-label="Sections">
     <button type="button" role="tab" id="tabLots" aria-selected="true" aria-controls="secLots" tabindex="0" data-i18n="tab.lots">Lots</button>
     <button type="button" role="tab" id="tabBuyers" aria-selected="false" aria-controls="secBuyers" tabindex="-1" data-i18n="tab.buyers">Buyers</button>
     <button type="button" role="tab" id="tabPayouts" aria-selected="false" aria-controls="secPayouts" tabindex="-1" data-i18n="tab.payouts">Payouts</button>
@@ -339,7 +339,7 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
 </div>
 </main>
 
-<footer class="site-footer wrap no-print" aria-label="Legal">
+<footer class="site-footer wrap no-print" data-i18n-aria="aria.legal" aria-label="Legal">
   <div class="lang-toggle" role="group" data-i18n-aria="lang.group" aria-label="Language">
     <button type="button" class="ghost sm" data-lang-set="en" data-i18n="lang.en" aria-pressed="true">English</button>
     <button type="button" class="ghost sm" data-lang-set="es" data-i18n="lang.es" aria-pressed="false">Español</button>
