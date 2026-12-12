@@ -722,9 +722,14 @@
     var add=ev.lots.reduce(function(a,l){return a+lotAddons(l)},0);
     var fee=sold.reduce(function(a,l){return a+lotFee(l,ev.feePct)},0);
     var net=gross-fee+add;
-    var wt=0;
-    sold.forEach(function(l){ var w=Number(l.weight); if(Number.isFinite(w)&&w>0) wt+=w; });
-    return {sold:sold.length,gross:gross,add:add,fee:fee,net:net,avg:sold.length?gross/sold.length:0,totalWeight:wt,avgLb:wt>0?gross/wt:0};
+    var weighedGross=0, wt=0;
+    sold.forEach(function(l){
+      var w=Number(l.weight);
+      if(!Number.isFinite(w)||w<=0) return;
+      weighedGross+=lotSale(l);
+      wt+=w;
+    });
+    return {sold:sold.length,gross:gross,add:add,fee:fee,net:net,avg:sold.length?gross/sold.length:0,totalWeight:wt,avgLb:wt>0?weighedGross/wt:0};
   }
 
   function firstUnsoldIndex(lots){
@@ -1007,11 +1012,11 @@
   });
 
   $('lots').addEventListener('click',async function(e){
-    var t=e.target; if(t.tagName!=='BUTTON') return;
+    var btn=e.target; if(btn.tagName!=='BUTTON') return;
     var ev=cur();
-    var undo=t.getAttribute('data-undo'), rm=t.getAttribute('data-rm');
-    var edit=t.getAttribute('data-edit'), up=t.getAttribute('data-up'), down=t.getAttribute('data-down');
-    var addon=t.getAttribute('data-addon');
+    var undo=btn.getAttribute('data-undo'), rm=btn.getAttribute('data-rm');
+    var edit=btn.getAttribute('data-edit'), up=btn.getAttribute('data-up'), down=btn.getAttribute('data-down');
+    var addon=btn.getAttribute('data-addon');
 
     if(undo!=null){
       var l=ev.lots[+undo]; l.price=null; l.buyer=''; l.buyerId=null; l.addOns=[]; touch(l); render(); return;
@@ -1059,10 +1064,10 @@
   });
 
   $('payoutList').addEventListener('click',async function(e){
-    var t=e.target; if(t.tagName!=='BUTTON') return;
+    var btn=e.target; if(btn.tagName!=='BUTTON') return;
     var ev=cur(); if(!ev) return;
-    var edit=t.getAttribute('data-payout-edit');
-    var unpick=t.getAttribute('data-payout-unpick');
+    var edit=btn.getAttribute('data-payout-edit');
+    var unpick=btn.getAttribute('data-payout-unpick');
     if(edit){
       var p=(ev.payouts||[]).find(function(x){return x.id===edit}); if(!p) return;
       var res=await dlgPrompt(t('dlg.payout.title'),t('dlg.payout.msg'),[
@@ -1083,11 +1088,11 @@
   });
 
   $('buyers').addEventListener('click',async function(e){
-    var t=e.target; if(t.tagName!=='BUTTON') return;
+    var btn=e.target; if(btn.tagName!=='BUTTON') return;
     var ev=cur();
-    var paid=t.getAttribute('data-buyer-paid');
-    var edit=t.getAttribute('data-buyer-edit');
-    var rm=t.getAttribute('data-buyer-rm');
+    var paid=btn.getAttribute('data-buyer-paid');
+    var edit=btn.getAttribute('data-buyer-edit');
+    var rm=btn.getAttribute('data-buyer-rm');
     if(paid){
       var b=ev.buyers.find(function(x){return x.id===paid});
       if(b){
@@ -1227,11 +1232,11 @@
   };
 
   function payoutRowsForExport(ev){
-    var rows=[['Exhibitor','Net amount','Status','Pickup date','Picked up by / check','Note','Overdue']];
+    var rows=[[t('csv.payout.exhibitor'),t('csv.payout.net'),t('csv.payout.status'),t('csv.payout.pickupDate'),t('csv.payout.pickupDetail'),t('csv.payout.note'),t('csv.payout.overdue')]];
     var sum=payoutSummary(ev);
     exhibitorsWithSales(ev).forEach(function(ex){
       var amt=exhibitorNet(ev,ex);
-      var p=ensurePayout(ev,ex);
+      var p=findPayout(ev,ex)||{status:'owed',pickupDate:'',pickupDetail:'',note:''};
       var picked=p.status==='picked_up';
       var overdue=!picked&&ev.saleDate&&Date.now()>sum.deadline.getTime();
       rows.push([ex, amt.toFixed(2), picked?'picked_up':'owed', p.pickupDate||'', p.pickupDetail||'', p.note||'', overdue?'yes':'']);
@@ -1272,7 +1277,7 @@
 
   $('csv').onclick=function(){
     var ev=cur();
-    var rows=[['Lot','Exhibitor','Club','Species','Description','Weight_lbs','Buyer','Bidder#','Price','AddOns','Fee','Net','FeePct']];
+    var rows=[[t('csv.lot'),t('csv.exhibitor'),t('csv.club'),t('csv.species'),t('csv.description'),t('csv.weightLbs'),t('csv.buyer'),t('csv.bidderNum'),t('csv.price'),t('csv.addons'),t('csv.fee'),t('csv.net'),t('csv.feePct')]];
     ev.lots.forEach(function(l){
       var bidder='';
       if(l.buyerId){var b=ev.buyers.find(function(x){return x.id===l.buyerId}); if(b) bidder=b.num}
@@ -1643,3 +1648,4 @@
 
   bindLangApp();
   I18N.applyDocument();
+})();

@@ -48,10 +48,14 @@ test('spanish legal pages match english section count', () => {
   const esTerms = fs.readFileSync(path.join(rootDir, 'terminos.html'), 'utf8');
   assert.equal(countH2(esPrivacy), countH2(enPrivacy), 'privacidad h2 count');
   assert.equal(countH2(esTerms), countH2(enTerms), 'terminos h2 count');
-  assert.match(esPrivacy, /\[CORREO DE CONTACTO\]/);
-  assert.match(esPrivacy, /\[NOMBRE DE ENTIDAD LEGAL/);
-  assert.match(esTerms, /\[TÉRMINOS DE PRECIOS\]/);
+  assert.match(esPrivacy, /Integenium LLC/);
+  assert.match(esPrivacy, /10 de diciembre de 2026/);
+  assert.match(esPrivacy, /TODO: pendiente de Hamby/);
+  assert.match(esPrivacy, /contraseña protegida con hash/);
+  assert.match(esTerms, /TÉRMINOS DE PRECIOS — TODO: pendiente de Hamby/);
   assert.match(esPrivacy, /rel="icon"/);
+  assert.doesNotMatch(esPrivacy, /Google Fonts/i);
+  assert.doesNotMatch(enPrivacy, /Google Fonts/i);
   assert.doesNotMatch(esPrivacy, /What this app is/);
 });
 
@@ -70,6 +74,13 @@ test('index placeholders use i18n keys', () => {
   assert.match(i18n, /'auth\.tryDemo'/);
   assert.match(i18n, /'lot\.speciesPh': 'conejo, gallina, cabra/);
   assert.match(appJs, /function refreshSyncPill/);
+  assert.match(html, /data-i18n-aria="aria\.account"/);
+  assert.match(html, /data-i18n-aria="aria\.totals"/);
+  assert.match(html, /data-i18n-aria="aria\.saleSections"/);
+  assert.match(html, /data-i18n-aria="aria\.sections"/);
+  assert.match(html, /data-i18n-aria="aria\.legal"/);
+  assert.match(i18n, /'csv\.lot'/);
+  assert.match(appJs, /t\('csv\.lot'\)/);
 });
 
 test('access page is localized', () => {
