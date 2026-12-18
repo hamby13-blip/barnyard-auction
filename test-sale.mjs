@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp, resetData } from './server/index.mjs';
+import { createOwnerAccount } from './server/test/account.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret-0123456789';
@@ -28,12 +29,16 @@ ok('health endpoint', health.status === 200, String(health.status));
 const browser = await chromium.launch();
 
 async function signup(page, user) {
-  await page.click('#authTabSignup');
-  await page.fill('#suName', user.name);
-  await page.fill('#suEmail', user.email);
-  await page.fill('#suPassword', user.password);
-  await page.fill('#suOrg', user.org);
-  await page.click('#signupForm button[type=submit]');
+  await createOwnerAccount(app.pool, {
+    name: user.name,
+    email: user.email,
+    password: user.password,
+    orgName: user.org
+  });
+  await page.click('#authTabLogin');
+  await page.fill('#liEmail', user.email);
+  await page.fill('#liPassword', user.password);
+  await page.click('#loginForm button[type=submit]');
 }
 async function login(page, user) {
   await page.click('#authTabLogin');

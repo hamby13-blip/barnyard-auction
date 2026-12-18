@@ -163,8 +163,9 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
       <label class="fld"><span data-i18n="auth.email">Email</span><input id="suEmail" type="email" autocomplete="username" required></label>
       <label class="fld"><span data-i18n="auth.password">Password</span><input id="suPassword" type="password" autocomplete="new-password" minlength="8" required></label>
       <label class="fld"><span data-i18n="auth.fairClub">Fair or club</span><input id="suOrg" autocomplete="organization" data-i18n-placeholder="auth.orgPh" required></label>
-      <button type="submit" data-i18n="auth.createSubmit">Create account</button>
-      <p class="note" style="margin:0" data-i18n="auth.ownerNote">You become the owner and can add other clerks.</p>
+      <button type="submit" data-i18n="auth.createSubmit">Continue to payment — $49/year</button>
+      <p class="note" style="margin:0" data-i18n="auth.ownerNote">You become the owner and can add other clerks. New organizations pay $49/year through Stripe Checkout.</p>
+      <p class="note hidden" id="signupBillingOff" style="margin:0" data-i18n="billing.unavailable">Paid sign-up is not available on this deployment yet. You can still try the demo.</p>
     </form>
     </div>
     <div id="acceptPanel" class="hidden" hidden>
@@ -178,7 +179,24 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
     </form>
     </div>
     <p class="auth-demo" style="margin-top:12px;font-size:.9rem;text-align:center"><a href="/access" data-i18n="auth.tryDemo">Try the demo</a></p>
+    <p class="note" style="margin:8px 0 0;text-align:center" data-i18n="billing.priceNote">Paid accounts are $49 per year, billed annually by Stripe.</p>
     <p class="auth-legal" data-i18n="auth.legal">By using Barnyard Auction you agree to our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  </div>
+</div>
+<div id="billingScreen" class="wrap hidden">
+  <header class="board">
+    <h1 data-i18n="app.title">Barnyard Auction</h1>
+    <p data-i18n="billing.paywallTagline">This organization needs an active annual subscription.</p>
+  </header>
+  <div class="panel">
+    <h2 data-i18n="billing.paywallTitle">Subscription required</h2>
+    <p data-i18n="billing.paywallBody">Clerking is paused until the $49/year subscription is active. The organization owner can renew or update billing.</p>
+    <p id="billingPaywallMsg" class="note"></p>
+    <div class="bar">
+      <button type="button" id="billingRenewBtn" data-i18n="billing.renew">Renew subscription</button>
+      <button type="button" class="ghost" id="billingPortalBtn" data-i18n="billing.manage">Manage subscription</button>
+      <button type="button" class="ghost" id="billingSignOutBtn" data-i18n="nav.signOut">Sign out</button>
+    </div>
   </div>
 </div>
 <div id="appScreen" class="wrap no-print hidden">
@@ -206,9 +224,15 @@ header.board .syncpill.bad{color:#ffd0c8;border-color:#e7a396}
   <div class="accountbar">
     <div id="who"></div>
     <div class="bar" style="margin:0">
+      <button type="button" class="ghost sm hidden" id="billingBtn" data-i18n="billing.manage">Manage subscription</button>
       <button type="button" class="ghost sm" id="peopleBtn" data-i18n="nav.people">People</button>
       <button type="button" class="ghost sm" id="logoutBtn" data-i18n="nav.signOut">Sign out</button>
     </div>
+  </div>
+
+  <div id="pastDueBanner" class="example-banner hidden">
+    <div><strong data-i18n="billing.pastDueTitle">Payment failed</strong> — <span data-i18n="billing.pastDueBody">Stripe could not collect the annual subscription. Update the payment method to keep this organization active.</span></div>
+    <button type="button" class="sm hidden" id="pastDueBillingBtn" data-i18n="billing.manage">Manage subscription</button>
   </div>
 
   <div id="exampleBanner" class="example-banner hidden">

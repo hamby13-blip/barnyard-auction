@@ -4,6 +4,7 @@ import { createApp } from '../index.mjs';
 import { DEMO_ORG_ID, DEMO_SALE_ID } from '../demo.mjs';
 import { resetData } from '../db.mjs';
 import { resetRateLimits } from '../security.mjs';
+import { createOwnerAccount } from './account.mjs';
 
 const DEMO_CODE = 'unit-test-demo-access-1';
 
@@ -102,14 +103,15 @@ describe('demo access', () => {
     resetRateLimits();
 
     const realJar = jar();
-    await req('POST', '/api/auth/signup', {
+    const real = await createOwnerAccount(app.pool, {
+      name: 'Real Owner',
+      email: 'real@example.com',
+      password: 'password12',
+      orgName: 'Real Fair'
+    });
+    await req('POST', '/api/auth/login', {
       cookieJar: realJar,
-      body: {
-        name: 'Real Owner',
-        email: 'real@example.com',
-        password: 'password12',
-        orgName: 'Real Fair'
-      }
+      body: { email: real.email, password: real.password }
     });
 
     const secretId = 'eRealOnly';

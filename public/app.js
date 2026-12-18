@@ -1323,6 +1323,22 @@
     if(!sessionUser) return;
     var role=sessionUser.role==='owner'?t('people.roleOwner'):t('people.roleClerk');
     $('who').textContent=t('who.signedIn',{name:sessionUser.name,org:sessionUser.org.name,role:role});
+    var billing=sessionUser.billing||{};
+    var canManage=!!billing.canManage;
+    if($('billingBtn')) $('billingBtn').classList.toggle('hidden', !canManage);
+    if($('pastDueBanner')){
+      var pastDue=billing.status==='past_due';
+      $('pastDueBanner').classList.toggle('hidden', !pastDue);
+      if($('pastDueBillingBtn')) $('pastDueBillingBtn').classList.toggle('hidden', !(pastDue && canManage));
+    }
+  }
+  async function openBillingPortal(){
+    try{
+      var data=await api('/api/billing/portal',{method:'POST', body:{}});
+      if(data.portalUrl) location.href=data.portalUrl;
+    }catch(e){
+      await dlgAlert(t('billing.manage'), localizeErr(e.message||t('billing.completeFail')));
+    }
   }
   function paintDeleteOrgWarn(){
     var el=$('deleteOrgWarn'); if(!el||!sessionUser) return;
@@ -1489,6 +1505,8 @@
     if(peopleLastFocus && peopleLastFocus.focus) try{ peopleLastFocus.focus(); }catch(ignore){}
     peopleLastFocus=null;
   }
+  if($('billingBtn')) $('billingBtn').onclick=function(){ openBillingPortal(); };
+  if($('pastDueBillingBtn')) $('pastDueBillingBtn').onclick=function(){ openBillingPortal(); };
   $('peopleBtn').onclick=async function(){
     peopleLastFocus=document.activeElement;
     peopleMsg('', false);

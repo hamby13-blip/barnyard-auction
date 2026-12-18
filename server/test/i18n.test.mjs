@@ -52,7 +52,10 @@ test('spanish legal pages match english section count', () => {
   assert.match(esPrivacy, /10 de diciembre de 2026/);
   assert.match(esPrivacy, /TODO: pendiente de Hamby/);
   assert.match(esPrivacy, /contraseña protegida con hash/);
-  assert.match(esTerms, /TÉRMINOS DE PRECIOS — TODO: pendiente de Hamby/);
+  assert.match(esTerms, /\$49 al año/);
+  assert.match(esTerms, /Stripe Checkout/);
+  assert.match(esTerms, /TODO: pendiente de Hamby/);
+  assert.doesNotMatch(esTerms, /TÉRMINOS DE PRECIOS — TODO/);
   assert.match(esPrivacy, /rel="icon"/);
   assert.doesNotMatch(esPrivacy, /Google Fonts/i);
   assert.doesNotMatch(enPrivacy, /Google Fonts/i);
@@ -63,6 +66,9 @@ test('index placeholders use i18n keys', () => {
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const i18n = fs.readFileSync(path.join(rootDir, 'public', 'i18n.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(rootDir, 'public', 'app.js'), 'utf8');
+  assert.match(html, /data-i18n="billing\.priceNote"/);
+  assert.match(i18n, /'billing\.manage'/);
+  assert.match(i18n, /'billing\.manage': 'Administrar suscripción'/);
   assert.match(html, /data-i18n="auth\.tryDemo"/);
   assert.match(html, /data-i18n-placeholder="auth\.orgPh"/);
   assert.match(html, /data-i18n-placeholder="lot\.speciesPh"/);
