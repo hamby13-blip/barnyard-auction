@@ -71,5 +71,7 @@ export async function migrate(pool) {
 }
 
 export async function resetData(pool) {
-  await pool.query('TRUNCATE TABLE sessions, invites, sales, users, organizations RESTART IDENTITY CASCADE');
+  await pool.query(`TRUNCATE TABLE
+    stripe_events, pending_signups, sessions, invites, sales, users, organizations
+    RESTART IDENTITY CASCADE`);
 }

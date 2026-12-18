@@ -19,6 +19,10 @@
       btn.onclick = function () {
         I18N.setLang(btn.getAttribute('data-lang-set'));
         I18N.applyDocument();
+        if ($('billingScreen') && !$('billingScreen').classList.contains('hidden') && $('billingPaywallMsg')) {
+          var ownerVisible = $('billingRenewBtn') && !$('billingRenewBtn').classList.contains('hidden');
+          $('billingPaywallMsg').textContent = ownerVisible ? t('billing.paywallOwner') : t('billing.paywallClerk');
+        }
       };
     });
   }
@@ -48,7 +52,28 @@
 
   function showAuthShell() {
     if ($('appScreen')) $('appScreen').classList.add('hidden');
+    if ($('billingScreen')) $('billingScreen').classList.add('hidden');
     if ($('authScreen')) $('authScreen').classList.remove('hidden');
+  }
+
+  function showPaywall(user) {
+    if ($('appScreen')) $('appScreen').classList.add('hidden');
+    if ($('authScreen')) $('authScreen').classList.add('hidden');
+    if ($('billingScreen')) $('billingScreen').classList.remove('hidden');
+    var owner = user && user.role === 'owner';
+    var msg = $('billingPaywallMsg');
+    if (msg) msg.textContent = owner ? t('billing.paywallOwner') : t('billing.paywallClerk');
+    if ($('billingRenewBtn')) $('billingRenewBtn').classList.toggle('hidden', !owner);
+    if ($('billingPortalBtn')) {
+      $('billingPortalBtn').classList.toggle('hidden', !(owner && user.billing && user.billing.canManage));
+    }
+  }
+
+  async function openBillingUrl(path) {
+    var data = await apiAuth(path, { method: 'POST', body: {} });
+    var url = data.checkoutUrl || data.portalUrl;
+    if (!url) throw new Error(t('billing.completeFail'));
+    location.href = url;
   }
 
   async function apiAuth(path, opts) {
@@ -96,6 +121,10 @@
   }
 
   async function beginSession(user, offline) {
+    if (user && user.billing && user.billing.access === false) {
+      showPaywall(user);
+      return;
+    }
     await loadAppBundle();
     await window.BarnyardApp.start(user, offline);
   }
@@ -118,6 +147,10 @@
           if (pw && !body.password) body.password = pw;
         }
         var me = await apiAuth(path, { method: 'POST', body: body });
+        if (me.checkoutUrl) {
+          location.href = me.checkoutUrl;
+          return;
+        }
         if (inviteToken) history.replaceState({}, '', '/');
         await beginSession(me.user, false);
       } catch (err) {
@@ -137,9 +170,48 @@
     }
   }
 
+  async function refreshSignupAvailability() {
+    var note = $('signupBillingOff');
+    var btn = $('signupForm') && $('signupForm').querySelector('button[type=submit]');
+    try {
+      var cfg = await apiAuth('/api/billing/config');
+      var enabled = !!cfg.checkoutEnabled;
+      if (note) note.classList.toggle('hidden', enabled);
+      if (btn) btn.disabled = !enabled;
+    } catch (e) {
+      if (note) note.classList.remove('hidden');
+    }
+  }
+
+  async function finishCheckoutReturn() {
+    var params = new URLSearchParams(location.search);
+    var checkout = params.get('checkout');
+    var sessionId = params.get('session_id');
+    if (checkout === 'cancel') {
+      history.replaceState({}, '', '/');
+      setAuthError(t('billing.checkoutCanceled'));
+      return false;
+    }
+    if (checkout === 'success' && sessionId) {
+      try {
+        var done = await apiAuth('/api/billing/complete', { method: 'POST', body: { sessionId: sessionId } });
+        history.replaceState({}, '', '/');
+        await beginSession(done.user, false);
+        return true;
+      } catch (err) {
+        history.replaceState({}, '', '/');
+        setAuthError(err.offline ? t('err.offline') : (err.message || t('billing.completeFail')));
+        return false;
+      }
+    }
+    return false;
+  }
+
   async function bootShell() {
     var invite = new URLSearchParams(location.search).get('invite');
     showAuthShell();
+    refreshSignupAvailability();
+    if (await finishCheckoutReturn()) return;
     try {
       var me = await sessionProbe();
       if (me.user) {
@@ -185,7 +257,25 @@
   });
 
   bindAuth($('loginForm'), '/api/auth/login', [{ id: 'liEmail', key: 'email' }, { id: 'liPassword', key: 'password' }]);
-  bindAuth($('signupForm'), '/api/auth/signup', [{ id: 'suName', key: 'name' }, { id: 'suEmail', key: 'email' }, { id: 'suPassword', key: 'password' }, { id: 'suOrg', key: 'orgName' }]);
+  bindAuth($('signupForm'), '/api/billing/checkout', [{ id: 'suName', key: 'name' }, { id: 'suEmail', key: 'email' }, { id: 'suPassword', key: 'password' }, { id: 'suOrg', key: 'orgName' }]);
+  if ($('billingRenewBtn')) {
+    $('billingRenewBtn').onclick = async function () {
+      try { await openBillingUrl('/api/billing/checkout'); }
+      catch (err) { alert(localizeErr(err.message || t('billing.completeFail'))); }
+    };
+  }
+  if ($('billingPortalBtn')) {
+    $('billingPortalBtn').onclick = async function () {
+      try { await openBillingUrl('/api/billing/portal'); }
+      catch (err) { alert(localizeErr(err.message || t('billing.completeFail'))); }
+    };
+  }
+  if ($('billingSignOutBtn')) {
+    $('billingSignOutBtn').onclick = async function () {
+      try { await apiAuth('/api/auth/logout', { method: 'POST', body: {} }); } catch (e) { /* ignore */ }
+      location.href = '/';
+    };
+  }
   bindAuth($('acceptForm'), '/api/auth/accept-invite', [{ id: 'acName', key: 'name' }, { id: 'acPassword', key: 'password' }]);
 
   applyTheme();

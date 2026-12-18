@@ -63,8 +63,8 @@ export async function ensureDemoOrg(pool) {
   try {
     await client.query('BEGIN');
     await client.query(
-      `INSERT INTO organizations (id, name) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
+      `INSERT INTO organizations (id, name, billing_status) VALUES ($1, $2, 'demo')
+       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, billing_status = 'demo'`,
       [DEMO_ORG_ID, DEMO_ORG_NAME]
     );
     await client.query(

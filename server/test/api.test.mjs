@@ -1,6 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, resetData, resetRateLimits } from '../index.mjs';
+import { createOwnerAccount } from './account.mjs';
 
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret-0123456789';
 process.env.NODE_ENV = 'test';
@@ -61,15 +62,18 @@ async function req(method, path, { body, cookieJar, headers, origin } = {}) {
 }
 
 async function signup(cookieJar, extra = {}) {
-  const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const account = await createOwnerAccount(app.pool, extra);
   const body = {
-    name: extra.name || 'Ada Owner',
-    email: extra.email || `ada-${stamp}@example.com`,
-    password: extra.password || 'fair-week-1',
-    orgName: extra.orgName || 'Wilkes County 4-H'
+    name: account.name,
+    email: account.email,
+    password: account.password,
+    orgName: account.orgName
   };
-  const res = await req('POST', '/api/auth/signup', { body, cookieJar });
-  return { res, body };
+  const res = await req('POST', '/api/auth/login', {
+    cookieJar,
+    body: { email: account.email, password: account.password }
+  });
+  return { res: { status: res.status === 200 ? 201 : res.status, data: res.data }, body, account };
 }
 
 describe('api', { concurrency: false }, () => {
@@ -158,10 +162,14 @@ describe('api', { concurrency: false }, () => {
     const cookieJar = jar();
     const created = await signup(cookieJar, { email: 'dup@example.com' });
     assert.equal(created.res.status, 201);
-    const dup = await signup(jar(), { email: 'dup@example.com' });
-    assert.equal(dup.res.status, 409);
-    const short = await signup(jar(), { email: 'short@example.com', password: 'short' });
-    assert.equal(short.res.status, 400);
+    const dupCheckout = await req('POST', '/api/billing/checkout', {
+      body: { name: 'Dup', email: 'dup@example.com', password: 'fair-week-1', orgName: 'Dup Fair' }
+    });
+    assert.equal(dupCheckout.status, 409);
+    const short = await req('POST', '/api/billing/checkout', {
+      body: { name: 'Short', email: 'short@example.com', password: 'short', orgName: 'Short Fair' }
+    });
+    assert.equal(short.status, 400);
     const noHeader = await fetch(app.url + '/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: appOrigin() },

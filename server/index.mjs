@@ -3,9 +3,19 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cookieHeader, hashPassword, hashToken, newToken, readSignedToken, sessionSecret, signToken, verifyPassword } from './auth.mjs';
+import {
+  billingPublic,
+  completeCheckoutSession,
+  handleStripeEvent,
+  rememberStripeEvent,
+  startBillingPortal,
+  startRenewalCheckout,
+  startSignupCheckout
+} from './billing.mjs';
 import { connectWithRetry, migrate, resetData } from './db.mjs';
 import { cleanEvent } from './sale-data.mjs';
 import { DEMO_USER_ID, demoAccessEnabled, ensureDemoOrg, verifyDemoAccessCode } from './demo.mjs';
+import { constructWebhookEvent, stripeCheckoutConfigured, stripeWebhookConfigured } from './stripe.mjs';
 import { compressBuffer, pickEncoding, shouldCompress } from './compress.mjs';
 import {
   baseSecurityHeaders,
@@ -65,25 +75,29 @@ function parseCookies(req) {
   return out;
 }
 
-function readBody(req) {
+function readRawBody(req, limit = 2_000_000) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 2_000_000) {
+      if (size > limit) {
         reject(httpError(413, 'Request is too large'));
         req.destroy();
         return;
       }
       chunks.push(chunk);
     });
-    req.on('end', () => {
-      if (!chunks.length) return resolve({});
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
-      catch { reject(httpError(400, 'Expected JSON')); }
-    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
+  });
+}
+
+function readBody(req) {
+  return readRawBody(req).then((buf) => {
+    if (!buf.length) return {};
+    try { return JSON.parse(buf.toString('utf8')); }
+    catch { throw httpError(400, 'Expected JSON'); }
   });
 }
 
@@ -121,9 +135,14 @@ function publicUser(row) {
     email: row.email,
     name: row.name,
     role: row.role,
-    org: { id: row.org_id, name: row.org_name }
+    org: { id: row.org_id, name: row.org_name },
+    billing: billingPublic(row)
   };
 }
+
+const USER_SELECT = `u.id, u.email, u.name, u.role, u.org_id, o.name AS org_name,
+  o.billing_status, o.stripe_customer_id, o.stripe_subscription_id,
+  o.billing_current_period_end, o.billing_cancel_at_period_end`;
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
@@ -173,7 +192,7 @@ async function currentUser(pool, req) {
   if (!token) return null;
   const tokenHash = hashToken(token);
   const found = await pool.query(
-    `SELECT u.id, u.email, u.name, u.role, u.org_id, o.name AS org_name
+    `SELECT ${USER_SELECT}
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      JOIN organizations o ON o.id = u.org_id
@@ -201,7 +220,7 @@ async function startSession(pool, userId) {
 
 async function userById(pool, userId) {
   const found = await pool.query(
-    `SELECT u.id, u.email, u.name, u.role, u.org_id, o.name AS org_name
+    `SELECT ${USER_SELECT}
      FROM users u JOIN organizations o ON o.id = u.org_id WHERE u.id = $1`,
     [userId]
   );
@@ -327,39 +346,39 @@ async function handleApi(req, res, pool, pathname) {
   const mutates = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
   if (mutates) requireMutatingRequest(req);
 
-  if (method === 'POST' && pathname === '/api/auth/signup') {
+  if (method === 'GET' && pathname === '/api/billing/config') {
+    send(res, 200, {
+      checkoutEnabled: stripeCheckoutConfigured(),
+      priceLabel: '$49/year'
+    });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/billing/complete') {
     rateLimitAuth(req);
+    const body = await readBody(req);
+    const row = await completeCheckoutSession(pool, body.sessionId);
+    if (!row) throw httpError(400, 'This checkout session is not linked to a sign-up.');
+    const cookie = await startSession(pool, row.id);
+    send(res, 200, { user: publicUser(row) }, { 'Set-Cookie': cookie });
+    return;
+  }
+
+  if (method === 'POST' && (pathname === '/api/auth/signup' || pathname === '/api/billing/checkout')) {
+    rateLimitAuth(req);
+    const sessionUser = await currentUser(pool, req);
+    if (sessionUser && pathname === '/api/billing/checkout') {
+      const started = await startRenewalCheckout(pool, req, sessionUser);
+      send(res, 200, started);
+      return;
+    }
     const body = await readBody(req);
     const name = requireText(body.name, 'Name', 1, 80);
     const email = requireEmail(body.email);
     const password = requirePassword(body.password);
     const orgName = requireText(body.orgName, 'Organization name', 1, 120);
-    const passwordHash = await hashPassword(password);
-    const client = await pool.connect();
-    let row;
-    try {
-      await client.query('BEGIN');
-      const org = await client.query(
-        'INSERT INTO organizations (name) VALUES ($1) RETURNING id, name',
-        [orgName]
-      );
-      const user = await client.query(
-        `INSERT INTO users (org_id, email, name, password_hash, role)
-         VALUES ($1, $2, $3, $4, 'owner')
-         RETURNING id`,
-        [org.rows[0].id, email, name, passwordHash]
-      );
-      await client.query('COMMIT');
-      row = await userById(pool, user.rows[0].id);
-    } catch (err) {
-      await client.query('ROLLBACK');
-      if (err.code === '23505') throw httpError(409, 'That email already has an account.');
-      throw err;
-    } finally {
-      client.release();
-    }
-    const cookie = await startSession(pool, row.id);
-    send(res, 201, { user: publicUser(row) }, { 'Set-Cookie': cookie });
+    const started = await startSignupCheckout(pool, req, { name, email, password, orgName });
+    send(res, 200, started);
     return;
   }
 
@@ -471,6 +490,22 @@ async function handleApi(req, res, pool, pathname) {
   const user = await currentUser(pool, req);
   if (!user) throw httpError(401, 'Sign in required.');
   if (mutates) rateLimitWrite(req);
+
+  if (method === 'POST' && pathname === '/api/billing/portal') {
+    const started = await startBillingPortal(pool, req, user);
+    send(res, 200, started);
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/billing/checkout') {
+    const started = await startRenewalCheckout(pool, req, user);
+    send(res, 200, started);
+    return;
+  }
+
+  if (!user.billing || !user.billing.access) {
+    throw httpError(402, 'An active annual subscription is required to use this organization.');
+  }
 
   if (method === 'GET' && pathname === '/api/org/members') {
     const rows = await pool.query(
@@ -587,6 +622,29 @@ async function handleApi(req, res, pool, pathname) {
   }
 
   throw httpError(404, 'Not found.');
+}
+
+async function handleStripeWebhook(req, res, pool) {
+  const raw = await readRawBody(req);
+  if (!stripeWebhookConfigured()) {
+    send(res, 503, { error: 'Stripe webhooks are not configured on this deployment.' });
+    return;
+  }
+  const event = constructWebhookEvent(raw, req.headers['stripe-signature']);
+  const fresh = await rememberStripeEvent(pool, event);
+  if (!fresh) {
+    send(res, 200, { received: true, duplicate: true });
+    return;
+  }
+  try {
+    await handleStripeEvent(pool, event);
+  } catch (err) {
+    if (event && event.id) {
+      await pool.query('DELETE FROM stripe_events WHERE id = $1', [event.id]).catch(() => {});
+    }
+    throw err;
+  }
+  send(res, 200, { received: true });
 }
 
 function sendFile(res, req, filePath, contentType) {
@@ -711,6 +769,10 @@ export function createHandler(pool) {
         sendFile(res, req, accessPath, 'text/html; charset=utf-8');
         return;
       }
+      if (pathname === '/api/billing/webhook' && (req.method || 'GET') === 'POST') {
+        await handleStripeWebhook(req, res, pool);
+        return;
+      }
       if (pathname.startsWith('/api/')) {
         await handleApi(req, res, pool, pathname);
         return;
@@ -721,7 +783,9 @@ export function createHandler(pool) {
       const status = err.status || 500;
       if (status >= 500) logServerError(req, pathname, err);
       if (!res.headersSent) {
-        const message = status >= 500 ? 'Something went wrong.' : (err.message || 'Request failed.');
+        const message = (status >= 500 && status !== 502 && status !== 503)
+          ? 'Something went wrong.'
+          : (err.message || 'Request failed.');
         send(res, status, { error: message });
       } else {
         res.end();
